@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Test site</title>
+<style>
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            background-color: #f2eee3;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .header {
+            display: flex;
+            max-width: 800px;
+            margin: 0 auto 40px;
+        }
+        
+        .header-left {
+            width: 200px;
+            text-align: left;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #666;
+        }
+        
+        .header-center {
+            flex-grow: 1;
+            text-align: center;
+            font-size: 18px;
+            font-weight: normal;
+        }
+        
+        .grid-container {
+            position: relative;
+            width: 1200px;
+            height: 800px;
+            margin: 0 auto;
+        }
+        
+        .isometric-grid {
+            position: absolute;
+            transform: rotateX(60deg) rotateZ(45deg);
+            transform-style: preserve-3d;
+            left: 400px;
+            top: 0;
+        }
+        
+        .grid-cell { width: 100px; height: 100px;
+            position: absolute;
+            border: 1px solid #ccc;
+            background-color: rgba(255, 255, 255, 0.7);
+            transition: all 0.2s ease;
+        }
+        
+        .stamp {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.2s, filter 0.2s;
+            cursor: pointer;
+        }
+        
+        .stamp:hover {
+            transform: scale(1.05);
+            filter: brightness(1.1);
+            z-index: 10;
+        }
+        
+        .grid-cell.empty {
+            border: 1px dashed #ccc;
+            background-color: transparent;
+            opacity: 0.5;
+        }
+        
+        /* ---- GRID POSITIONS ---- */
+        /* Row 1 */
+        .c1-1 { top: 0px; left: 0px; }
+        .c1-2 { top: 0px; left: 115px; }
+        .c1-3 { top: 0px; left: 230px; }
+        .c1-4 { top: 0px; left: 345px; }
+        .c1-5 { top: 0px; left: 460px; }
+        
+        /* Row 2 */
+        .c2-1 { top: 115px; left: 0px; }
+        .c2-2 { top: 115px; left: 115px; }
+        .c2-3 { top: 115px; left: 230px; }
+        .c2-4 { top: 115px; left: 345px; }
+        .c2-5 { top: 115px; left: 460px; }
+        
+        /* Row 3 */
+        .c3-1 { top: 230px; left: 0px; }
+        .c3-2 { top: 230px; left: 115px; }
+        .c3-3 { top: 230px; left: 230px; }
+        .c3-4 { top: 230px; left: 345px; }
+        .c3-5 { top: 230px; left: 460px; }
+        
+        /* Row 4 */
+        .c4-1 { top: 345px; left: 0px; }
+        .c4-2 { top: 345px; left: 115px; }
+        .c4-3 { top: 345px; left: 230px; }
+        .c4-4 { top: 345px; left: 345px; }
+        .c4-5 { top: 345px; left: 460px; }
+        
+        /* Row 5 */
+        .c5-1 { top: 460px; left: 0px; }
+        .c5-2 { top: 460px; left: 115px; }
+        .c5-3 { top: 460px; left: 230px; }
+        .c5-4 { top: 460px; left: 345px; }
+        .c5-5 { top: 460px; left: 460px; }
+        
+        /* Row 6 (shifted to right, starting at column 4) */
+        .c6-1 { top: 575px; left: 345px; }
+        .c6-2 { top: 575px; left: 460px; }
+        .c6-3 { top: 575px; left: 575px; }
+        .c6-4 { top: 575px; left: 690px; }
+        .c6-5 { top: 575px; left: 805px; }
+        
+        /* Row 7 (also shifted) */
+        .c7-1 { top: 690px; left: 460px; }
+        .c7-2 { top: 690px; left: 575px; }
+        .c7-3 { top: 690px; left: 690px; }
+        .c7-4 { top: 690px; left: 805px; }
+        .c7-5 { top: 690px; left: 920px; }
+        
+        /* Row 8 (also shifted) */
+        .c8-1 { top: 805px; left: 575px; }
+        .c8-2 { top: 805px; left: 690px; }
+        .c8-3 { top: 805px; left: 805px; }
+        .c8-4 { top: 805px; left: 920px; }
+        .c8-5 { top: 805px; left: 1035px; }
+        
+        /* Row 9 (also shifted) */
+        .c9-1 { top: 920px; left: 690px; }
+        .c9-2 { top: 920px; left: 805px; }
+        .c9-3 { top: 920px; left: 920px; }
+        .c9-4 { top: 920px; left: 1035px; }
+        .c9-5 { top: 920px; left: 1150px; }
+        
+        /* Row 10 (also shifted) */
+        .c10-1 { top: 1035px; left: 805px; }
+        .c10-2 { top: 1035px; left: 920px; }
+        .c10-3 { top: 1035px; left: 1035px; }
+        .c10-4 { top: 1035px; left: 1150px; }
+        .c10-5 { top: 1035px; left: 1265px; }
+    
+.sidebar {
+    width: 180px;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    width: 180px;
+    background: #ffffffcc;
+    border: 1px solid #ccc;
+    padding: 10px;
+    font-family: Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    z-index: 999;
+}
+.sidebar ul {
+    list-style-type: none;
+    padding: 0;
+    margin: 0;
+}
+.sidebar li {
+    padding: 6px 8px;
+    transition: background-color 0.3s;
+}
+.sidebar li.hovered { background-color: #ff0000; color: white; font-weight: bold; border-left: 5px solid #000; }
+.grid-cell:hover {
+    outline: 2px solid #999;
+}
+
+.grid-cell.highlighted {
+    outline: 2px solid red;
+    z-index: 10;
+}
+
+#toggle-sidebar {
+    width: 180px;
+    text-align: left;
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 1001;
+    padding: 8px 12px;
+    background: #444;
+    color: white;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    border-radius: 4px;
+ width: 180px; text-align: left;}
+.sidebar.collapsed {
+    display: none;
+}
+
+.sidebar {
+    width: 180px;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    position: fixed;
+    top: 60px;
+    right: 20px;
+    width: 180px;
+    background: #ffffffcc;
+    border: 1px solid #ccc;
+    padding: 10px;
+    font-family: Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    z-index: 999;
+}
+
+.grid-cell {
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.grid-cell.animate-in {
+  opacity: 1;
+  transform: scale(1);
+}
+</style>
+</head>
+<body><button id="toggle-sidebar" style="width: 180px; text-align: left;">Show Stamps</button><div class="sidebar collapsed" style="display: none;"><input id="search-bar" style="width: 95%; margin-bottom: 10px; padding: 5px;" placeholder="Search stamps..." style="width: 100%; margin-bottom: 10px; padding: 5px;" type="text"/><ul><li id="sidebar-stamp-1">Stamp 1</li><li id="sidebar-stamp-2">Stamp 2</li><li id="sidebar-stamp-3">Stamp 3</li><li id="sidebar-stamp-4">Stamp 4</li><li id="sidebar-stamp-5">Stamp 5</li><li id="sidebar-stamp-6">Stamp 6</li><li id="sidebar-stamp-7">Stamp 7</li><li id="sidebar-stamp-8">Stamp 8</li><li id="sidebar-stamp-9">Stamp 9</li><li id="sidebar-stamp-10">Stamp 10</li><li id="sidebar-stamp-11">Stamp 11</li><li id="sidebar-stamp-12">Stamp 12</li><li id="sidebar-stamp-13">Stamp 13</li><li id="sidebar-stamp-14">Stamp 14</li><li id="sidebar-stamp-15">Stamp 15</li><li id="sidebar-stamp-16">Stamp 16</li><li id="sidebar-stamp-17">Stamp 17</li><li id="sidebar-stamp-18">Stamp 18</li><li id="sidebar-stamp-19">Stamp 19</li><li id="sidebar-stamp-20">Stamp 20</li><li id="sidebar-stamp-21">Stamp 21</li><li id="sidebar-stamp-22">Stamp 22</li><li id="sidebar-stamp-23">Stamp 23</li><li id="sidebar-stamp-24">Stamp 24</li><li id="sidebar-stamp-25">Stamp 25</li><li id="sidebar-stamp-26">Stamp 26</li></ul></div>
+<div class="header">
+<div class="header-left">
+	Hintergründe<br/>
+	Aufnahmetechnik<br/>
+	Pflanzenformen<br/>
+	Künstlerischer Einfluss
+
+        </div>
+<div class="header-center">
+            Karl Blossfeldts Blumenfotografien
+        </div>
+</div>
+<div class="grid-container">
+<div class="isometric-grid">
+<!-- Grid 1 -->
+<!-- Row 1: alternating pattern -->
+<div class="grid-cell c1-1"><img alt="Stamp 1" class="stamp" data-id="1" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c1-2"></div>
+<div class="grid-cell c1-3"><img alt="Stamp 2" class="stamp" data-id="2" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c1-4"></div>
+<div class="grid-cell c1-5"><img alt="Stamp 3" class="stamp" data-id="3" src="/api/placeholder/100/100"/></div>
+<!-- Row 2: alternating pattern (opposite) -->
+<div class="grid-cell empty c2-1"></div>
+<div class="grid-cell c2-2"><img alt="Stamp 4" class="stamp" data-id="4" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c2-3"></div>
+<div class="grid-cell c2-4"><img alt="Stamp 5" class="stamp" data-id="5" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c2-5"></div>
+<!-- Row 3: alternating pattern -->
+<div class="grid-cell c3-1"><img alt="Stamp 6" class="stamp" data-id="6" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c3-2"></div>
+<div class="grid-cell c3-3"><img alt="Stamp 7" class="stamp" data-id="7" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c3-4"></div>
+<div class="grid-cell c3-5"><img alt="Stamp 8" class="stamp" data-id="8" src="/api/placeholder/100/100"/></div>
+<!-- Row 4: alternating pattern (opposite) -->
+<div class="grid-cell empty c4-1"></div>
+<div class="grid-cell c4-2"><img alt="Stamp 9" class="stamp" data-id="9" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c4-3"></div>
+<div class="grid-cell c4-4"><img alt="Stamp 10" class="stamp" data-id="10" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c4-5"></div>
+<!-- Row 5: alternating pattern -->
+<div class="grid-cell c5-1"><img alt="Stamp 11" class="stamp" data-id="11" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c5-2"></div>
+<div class="grid-cell c5-3"><img alt="Stamp 12" class="stamp" data-id="12" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c5-4"></div>
+<div class="grid-cell c5-5"><img alt="Stamp 13" class="stamp" data-id="13" src="/api/placeholder/100/100"/></div>
+<!-- Row 6: alternating pattern (shifted right to start at column 4) -->
+<div class="grid-cell c6-1"><img alt="Stamp 14" class="stamp" data-id="14" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c6-2"></div>
+<div class="grid-cell c6-3"><img alt="Stamp 15" class="stamp" data-id="15" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c6-4"></div>
+<div class="grid-cell c6-5"><img alt="Stamp 16" class="stamp" data-id="16" src="/api/placeholder/100/100"/></div>
+<!-- Row 7: alternating pattern (shifted) -->
+<div class="grid-cell empty c7-1"></div>
+<div class="grid-cell empty c7-2"></div>
+<div class="grid-cell c7-3"><img alt="Stamp 17" class="stamp" data-id="17" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c7-4"></div>
+<div class="grid-cell c7-5"><img alt="Stamp 18" class="stamp" data-id="18" src="/api/placeholder/100/100"/></div>
+<!-- Row 8: alternating pattern (shifted) -->
+<div class="grid-cell c8-1"><img alt="Stamp 19" class="stamp" data-id="19" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c8-2"></div>
+<div class="grid-cell c8-3"><img alt="Stamp 20" class="stamp" data-id="20" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c8-4"></div>
+<div class="grid-cell c8-5"><img alt="Stamp 21" class="stamp" data-id="21" src="/api/placeholder/100/100"/></div>
+<!-- Row 9: alternating pattern (shifted) -->
+<div class="grid-cell empty c9-1"></div>
+<div class="grid-cell empty c9-2"></div>
+<div class="grid-cell c9-3"><img alt="Stamp 22" class="stamp" data-id="22" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c9-4"></div>
+<div class="grid-cell c9-5"><img alt="Stamp 23" class="stamp" data-id="23" src="/api/placeholder/100/100"/></div>
+<!-- Row 10: alternating pattern (shifted) -->
+<div class="grid-cell c10-1"><img alt="Stamp 24" class="stamp" data-id="24" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c10-2"></div>
+<div class="grid-cell c10-3"><img alt="Stamp 25" class="stamp" data-id="25" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c10-4"></div>
+<div class="grid-cell c10-5"><img alt="Stamp 26" class="stamp" data-id="26" src="/api/placeholder/100/100"/></div>
+
+<div class="grid-cell c11-1" style="top: 570px; left: 0px;"><img alt="Stamp X" class="stamp" data-id="55" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c11-2" style="top: 627px; left: 57px;"></div>
+<div class="grid-cell c11-3" style="top: 684px; left: 114px;"><img alt="Stamp X" class="stamp" data-id="57" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c11-4" style="top: 741px; left: 171px;"></div>
+<div class="grid-cell c11-5" style="top: 798px; left: 228px;"><img alt="Stamp X" class="stamp" data-id="59" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c12-1" style="top: 627px; left: 115px;"></div>
+<div class="grid-cell c12-2" style="top: 684px; left: 172px;"><img alt="Stamp X" class="stamp" data-id="61" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c12-3" style="top: 741px; left: 229px;"></div>
+<div class="grid-cell c12-4" style="top: 798px; left: 286px;"><img alt="Stamp X" class="stamp" data-id="63" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c12-5" style="top: 855px; left: 343px;"></div>
+<div class="grid-cell c13-1" style="top: 684px; left: 230px;"><img alt="Stamp X" class="stamp" data-id="65" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c13-2" style="top: 741px; left: 287px;"></div>
+<div class="grid-cell c13-3" style="top: 798px; left: 344px;"><img alt="Stamp X" class="stamp" data-id="67" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c13-4" style="top: 855px; left: 401px;"></div>
+<div class="grid-cell c13-5" style="top: 912px; left: 458px;"><img alt="Stamp X" class="stamp" data-id="69" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c14-1" style="top: 741px; left: 345px;"></div>
+<div class="grid-cell c14-2" style="top: 798px; left: 402px;"><img alt="Stamp X" class="stamp" data-id="71" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c14-3" style="top: 855px; left: 459px;"></div>
+<div class="grid-cell c14-4" style="top: 912px; left: 516px;"><img alt="Stamp X" class="stamp" data-id="73" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c14-5" style="top: 969px; left: 573px;"></div>
+<div class="grid-cell c15-1" style="top: 798px; left: 460px;"><img alt="Stamp X" class="stamp" data-id="75" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c15-2" style="top: 855px; left: 517px;"></div>
+<div class="grid-cell c15-3" style="top: 912px; left: 574px;"><img alt="Stamp X" class="stamp" data-id="77" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c15-4" style="top: 969px; left: 631px;"></div>
+<div class="grid-cell c15-5" style="top: 1026px; left: 688px;"><img alt="Stamp X" class="stamp" data-id="79" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c16-1" style="top: 855px; left: 575px;"></div>
+<div class="grid-cell c16-2" style="top: 912px; left: 632px;"><img alt="Stamp X" class="stamp" data-id="81" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c16-3" style="top: 969px; left: 689px;"></div>
+<div class="grid-cell c16-4" style="top: 1026px; left: 746px;"><img alt="Stamp X" class="stamp" data-id="83" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c16-5" style="top: 1083px; left: 803px;"></div>
+<div class="grid-cell c17-1" style="top: 912px; left: 690px;"><img alt="Stamp X" class="stamp" data-id="85" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c17-2" style="top: 969px; left: 747px;"></div>
+<div class="grid-cell c17-3" style="top: 1026px; left: 804px;"><img alt="Stamp X" class="stamp" data-id="87" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c17-4" style="top: 1083px; left: 861px;"></div>
+<div class="grid-cell c17-5" style="top: 1140px; left: 918px;"><img alt="Stamp X" class="stamp" data-id="89" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c18-1" style="top: 969px; left: 805px;"></div>
+<div class="grid-cell c18-2" style="top: 1026px; left: 862px;"><img alt="Stamp X" class="stamp" data-id="91" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c18-3" style="top: 1083px; left: 919px;"></div>
+<div class="grid-cell c18-4" style="top: 1140px; left: 976px;"><img alt="Stamp X" class="stamp" data-id="93" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c18-5" style="top: 1197px; left: 1033px;"></div>
+<div class="grid-cell c19-1" style="top: 1026px; left: 920px;"><img alt="Stamp X" class="stamp" data-id="95" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c19-2" style="top: 1083px; left: 977px;"></div>
+<div class="grid-cell c19-3" style="top: 1140px; left: 1034px;"><img alt="Stamp X" class="stamp" data-id="97" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c19-4" style="top: 1197px; left: 1091px;"></div>
+<div class="grid-cell c19-5" style="top: 1254px; left: 1148px;"><img alt="Stamp X" class="stamp" data-id="99" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c20-1" style="top: 1083px; left: 1035px;"></div>
+<div class="grid-cell c20-2" style="top: 1140px; left: 1092px;"><img alt="Stamp X" class="stamp" data-id="101" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c20-3" style="top: 1197px; left: 1149px;"></div>
+<div class="grid-cell c20-4" style="top: 1254px; left: 1206px;"><img alt="Stamp X" class="stamp" data-id="103" src="/api/placeholder/100/100"/></div>
+<div class="grid-cell empty c20-5" style="top: 1311px; left: 1263px;"></div>
+</div>
+</div>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const toggleButton = document.getElementById("toggle-sidebar");
+    const sidebar = document.querySelector(".sidebar");
+    const isometricGrid = document.querySelector(".isometric-grid");
+    const sidebarList = document.querySelector(".sidebar ul");
+    const searchBar = document.getElementById("search-bar");
+
+    sidebar.style.display = "none";
+    toggleButton.addEventListener("click", function() {
+        if (sidebar.style.display === "none") {
+            sidebar.style.display = "block";
+            this.textContent = "Hide Stamps";
+        } else {
+            sidebar.style.display = "none";
+            this.textContent = "Show Stamps";
+        }
+    });
+
+    const defaultGrid = isometricGrid.innerHTML;
+
+    const stampData = Array.from(document.querySelectorAll(".stamp")).map(stamp => {
+        return {
+            id: stamp.getAttribute("data-id"),
+            name: stamp.getAttribute("alt"),
+            src: `images/stamp%20(${stamp.getAttribute("data-id")}).jpg`
+        };
+    });
+
+    const alternatingPositions = [
+  [1, 0],
+  [1, 1],
+  [1, 2],
+  [1, 3],
+  [1, 4],
+  [2, 0],
+  [2, 1],
+  [2, 2],
+  [2, 3],
+  [2, 4],
+  [3, 0],
+  [3, 1],
+  [3, 2],
+  [3, 3],
+  [3, 4],
+  [4, 0],
+  [4, 1],
+  [4, 2],
+  [4, 3],
+  [4, 4],
+  [5, 0],
+  [5, 1],
+  [5, 2],
+  [5, 3],
+  [5, 4],
+  [6, 0],
+  [6, 1],
+  [6, 2],
+  [6, 3],
+  [6, 4],
+  [7, 0],
+  [7, 1],
+  [7, 2],
+  [7, 3],
+  [7, 4],
+  [8, 0],
+  [8, 1],
+  [8, 2],
+  [8, 3],
+  [8, 4],
+  [9, 0],
+  [9, 1],
+  [9, 2],
+  [9, 3],
+  [9, 4],
+  [10, 0],
+  [10, 1],
+  [10, 2],
+  [10, 3],
+  [10, 4],
+  [11, 0],
+  [11, 1],
+  [11, 2],
+  [11, 3],
+  [11, 4],
+  [12, 0],
+  [12, 1],
+  [12, 2],
+  [12, 3],
+  [12, 4],
+  [13, 0],
+  [13, 1],
+  [13, 2],
+  [13, 3],
+  [13, 4],
+  [14, 0],
+  [14, 1],
+  [14, 2],
+  [14, 3],
+  [14, 4],
+  [15, 0],
+  [15, 1],
+  [15, 2],
+  [15, 3],
+  [15, 4],
+  [16, 0],
+  [16, 1],
+  [16, 2],
+  [16, 3],
+  [16, 4],
+  [17, 0],
+  [17, 1],
+  [17, 2],
+  [17, 3],
+  [17, 4],
+  [18, 0],
+  [18, 1],
+  [18, 2],
+  [18, 3],
+  [18, 4],
+  [19, 0],
+  [19, 1],
+  [19, 2],
+  [19, 3],
+  [19, 4],
+  [20, 0],
+  [20, 1],
+  [20, 2],
+  [20, 3],
+  [20, 4]
+];
+
+    function applyHoverLogic(cell, stamp) {
+        const li = document.createElement("li");
+        li.id = "sidebar-stamp-" + stamp.id;
+        li.textContent = stamp.name;
+        sidebarList.appendChild(li);
+
+        cell.addEventListener("mouseenter", () => {
+            li.classList.add("hovered");
+        });
+        cell.addEventListener("mouseleave", () => {
+            li.classList.remove("hovered");
+        });
+        li.addEventListener("mouseenter", () => {
+            cell.classList.add("highlighted");
+            li.classList.add("hovered");
+        });
+        li.addEventListener("mouseleave", () => {
+            cell.classList.remove("highlighted");
+            li.classList.remove("hovered");
+        });
+    }
+
+    function renderFilteredGrid(filteredStamps) {
+        isometricGrid.innerHTML = '';
+        sidebarList.innerHTML = '';
+
+        let stampIndex = 0;
+        const maxPerRow = 5;
+        let currentRow = 0;
+
+        while (stampIndex < filteredStamps.length) {
+            const isEvenRow = currentRow % 2 === 0;
+            const startCol = isEvenRow ? 0 : 1;
+            for (let i = 0; i < maxPerRow; i++) {
+                const col = i;
+                const classSuffix = `c${currentRow + 1}-${col + 1}`;
+                const cell = document.createElement("div");
+                cell.className = "grid-cell " + classSuffix;
+
+                if ((col + startCol) % 2 === 0 && stampIndex < filteredStamps.length) {
+                    const stamp = filteredStamps[stampIndex];
+                    const img = document.createElement("img");
+                    img.src = stamp.src;
+                    img.alt = stamp.name;
+                    img.className = "stamp";
+                    img.setAttribute("data-id", stamp.id);
+                    cell.appendChild(img);
+                    applyHoverLogic(cell, stamp);
+                    stampIndex++;
+                } else {
+                    cell.classList.add("empty");
+                }
+
+                isometricGrid.appendChild(cell);
+                setTimeout(() => {
+                    cell.classList.add("animate-in");
+                }, 100 * stampIndex);
+            }
+            currentRow++;
+        }
+    }
+
+    function restoreDefaultGrid() {
+        isometricGrid.innerHTML = defaultGrid;
+        sidebarList.innerHTML = '';
+
+        const stamps = document.querySelectorAll(".stamp");
+        stamps.forEach(stamp => {
+            const id = stamp.getAttribute("data-id");
+            stamp.src = `images/stamp%20(${id}).jpg`;
+            stamp.addEventListener("click", function () {
+                alert(`Stamp ${id} clicked`);
+            });
+        });
+
+        const gridCells = document.querySelectorAll(".grid-cell");
+        gridCells.forEach(cell => {
+            const img = cell.querySelector(".stamp");
+            if (!img) return;
+            setTimeout(() => cell.classList.add("animate-in"), 100 * parseInt(img.getAttribute("data-id")));
+            const id = img.getAttribute("data-id");
+            const alt = img.getAttribute("alt");
+
+            const li = document.createElement("li");
+            li.id = "sidebar-stamp-" + id;
+            li.textContent = alt;
+            sidebarList.appendChild(li);
+
+            cell.addEventListener("mouseenter", () => {
+                li.classList.add("hovered");
+            });
+            cell.addEventListener("mouseleave", () => {
+                li.classList.remove("hovered");
+            });
+            li.addEventListener("mouseenter", () => {
+                cell.classList.add("highlighted");
+                li.classList.add("hovered");
+            });
+            li.addEventListener("mouseleave", () => {
+                cell.classList.remove("highlighted");
+                li.classList.remove("hovered");
+            });
+        });
+    }
+
+    searchBar.addEventListener("input", function () {
+        const query = this.value.toLowerCase();
+        if (query === "") {
+            restoreDefaultGrid();
+            return;
+        }
+
+        const filtered = stampData.filter(stamp =>
+            stamp.name.toLowerCase().includes(query)
+        );
+        renderFilteredGrid(filtered);
+    });
+
+    restoreDefaultGrid(); // initial load
+});
+</script>
+</body>
+</html>

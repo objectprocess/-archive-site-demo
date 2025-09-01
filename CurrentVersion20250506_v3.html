@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Test site - Data Driven Grid</title>
+<style>
+    body {
+        font-family: Helvetica, Arial, sans-serif;
+        background-color: #f2eee3;
+        margin: 0;
+        padding: 20px;
+        color: #333;
+    }
+    .header {
+        display: flex;
+        max-width: 800px;
+        margin: 0 auto 40px;
+    }
+    .header-left {
+        width: 200px;
+        text-align: left;
+        font-size: 14px;
+        line-height: 1.5;
+        color: #666;
+    }
+    .header-center {
+        flex-grow: 1;
+        text-align: center;
+        font-size: 18px;
+        font-weight: normal;
+    }
+    .grid-container {
+        position: absolute;
+        width: 2685px;
+        height: 2400px;
+        margin: 0 auto;
+    }
+    .isometric-grid {
+        position: absolute;
+        transform: rotateX(60deg) rotateZ(45deg);
+        transform-style: preserve-3d;
+        left: 400px;
+        top: 0;
+    }
+    .grid-cell {
+        width: 100px;
+        height: 100px;
+        position: absolute;
+        border: 1px solid #ccc;
+        background-color: rgba(255, 255, 255, 0.7);
+        transition: all 0.2s ease;
+    }
+    .stamp {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.2s, filter 0.2s;
+        cursor: pointer;
+    }
+    .stamp:hover {
+        transform: scale(1.05);
+        filter: brightness(1.1);
+        z-index: 10;
+    }
+    .grid-cell.empty {
+        border: 1px dashed #ccc;
+        background-color: transparent;
+        opacity: 0.5;
+    }
+    .sidebar {
+        width: 180px;
+        box-sizing: border-box;
+        overflow-x: hidden;
+        position: fixed;
+        top: 60px;
+        right: 20px;
+        background: #ffffffcc;
+        border: 1px solid #ccc;
+        padding: 10px;
+        font-family: Helvetica, Arial, sans-serif;
+        font-size: 14px;
+        max-height: 90vh;
+        overflow-y: auto;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        z-index: 999;
+    }
+    .sidebar ul {
+        list-style-type: none;
+        padding: 0;
+        margin: 0;
+    }
+    .sidebar li {
+        padding: 6px 8px;
+        transition: background-color 0.3s;
+    }
+    .sidebar li.hovered { 
+        background-color: #ff0000; 
+        color: white; 
+        font-weight: bold; 
+        border-left: 5px solid #000; 
+    }
+    .grid-cell:hover {
+        outline: 2px solid #999;
+    }
+    .grid-cell.highlighted {
+        outline: 2px solid red;
+        z-index: 10;
+    }
+    #toggle-sidebar {
+        width: 180px;
+        text-align: left;
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 1001;
+        padding: 8px 12px;
+        background: #444;
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        border-radius: 4px;
+    }
+    .sidebar.collapsed {
+        display: none;
+    }
+    .grid-cell {
+        opacity: 0;
+        transform: scale(0.8);
+        transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .grid-cell.animate-in {
+        opacity: 1;
+        transform: scale(1);
+    }
+</style>
+</head>
+<body>
+    <button id="toggle-sidebar">Show Stamps</button>
+    <div class="sidebar collapsed">
+        <input id="search-bar" placeholder="Search stamps..." type="text" style="width: 95%; margin-bottom: 10px; padding: 5px;"/>
+        <ul></ul>
+    </div>
+    <div class="header">
+        <div class="header-left">
+            Achtergronden<br/>
+            Emissiegegvens<br/>
+            Voorlnpigen<br/>
+            Eerstdag stempels
+        </div>
+        <div class="header-center">
+            Nederlandse postzegels 1977
+        </div>
+    </div>
+    <div class="grid-container">
+        <div class="isometric-grid"></div>
+    </div>
+    <script>
+    // Constants for grid calculation
+    const cellSize = 100;
+    const cellSpacing = 15;
+    const effectiveCellWidth = cellSize + cellSpacing; // 115px
+
+    // Defines the starting logical column offset for each row
+    const rowStartingColOffsets = [0, 0, 0, 0, 0, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 15, 15, 15, 15];
+
+    // Master array for grid cell data
+    let gridCellsData = [
+        // Row 1 (index 0)
+        [{stamp: {id: 1, name: "Stamp 1"}}, {stamp: null}, {stamp: {id: 2, name: "Stamp 2"}}, {stamp: null}, {stamp: {id: 3, name: "Stamp 3"}}],
+        // Row 2 (index 1)
+        [{stamp: null}, {stamp: {id: 4, name: "Stamp 4"}}, {stamp: null}, {stamp: {id: 5, name: "Stamp 5"}}, {stamp: null}],
+        // Row 3 (index 2)
+        [{stamp: {id: 6, name: "Stamp 6"}}, {stamp: null}, {stamp: {id: 7, name: "Stamp 7"}}, {stamp: null}, {stamp: {id: 8, name: "Stamp 8"}}],
+        // Row 4 (index 3)
+        [{stamp: null}, {stamp: {id: 9, name: "Stamp 9"}}, {stamp: null}, {stamp: {id: 10, name: "Stamp 10"}}, {stamp: null}],
+        // Row 5 (index 4)
+        [{stamp: {id: 11, name: "Stamp 11"}}, {stamp: null}, {stamp: {id: 12, name: "Stamp 12"}}, {stamp: null}, {stamp: {id: 13, name: "Stamp 13"}}],
+        // Row 6 (index 5) - starts at logical column 3
+        [{stamp: {id: 14, name: "Stamp 14"}}, {stamp: null}, {stamp: {id: 15, name: "Stamp 15"}}, {stamp: null}, {stamp: {id: 16, name: "Stamp 16"}}],
+        // Row 7 (index 6) - starts at logical column 4
+        [{stamp: null}, {stamp: null}, {stamp: {id: 17, name: "Stamp 17"}}, {stamp: null}, {stamp: {id: 18, name: "Stamp 18"}}],
+        // Row 8 (index 7) - starts at logical column 5
+        [{stamp: {id: 19, name: "Stamp 19"}}, {stamp: null}, {stamp: {id: 20, name: "Stamp 20"}}, {stamp: null}, {stamp: {id: 21, name: "Stamp 21"}}],
+        // Row 9 (index 8) - starts at logical column 6
+        [{stamp: null}, {stamp: null}, {stamp: {id: 22, name: "Stamp 22"}}, {stamp: null}, {stamp: {id: 23, name: "Stamp 23"}}],
+        // Row 10 (index 9) - starts at logical column 7
+        [{stamp: {id: 24, name: "Stamp 24"}}, {stamp: null}, {stamp: {id: 25, name: "Stamp 25"}}, {stamp: null}, {stamp: {id: 26, name: "Stamp 26"}}],
+        // Row 11 (index 10) - starts at logical column 8
+        [{stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}],
+        // Row 12 (index 11) - 5 cells, starts at logical column 9
+        [{stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}],
+        // Row 13 (index 12) - 4 cells, starts at logical column 11
+        [{stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}],
+        // Row 14 (index 13) - 5 cells, starts at logical column 12
+        [{stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}],
+        // Row 15 (index 14) - Now 3 cells, starts at logical column 13
+        [{stamp: null}, {stamp: null}, {stamp: null}],
+        // Row 16 (index 15) - 5 cells, starts at logical column 15
+        [{stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}],
+        // Row 17 (index 16) - 5 cells, starts at logical column 15
+        [{stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}],
+        // Row 18 (index 17) - 5 cells, starts at logical column 15
+        [{stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}],
+        // Row 19 (index 18) - 5 cells, starts at logical column 15
+        [{stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}],
+        // Row 20 (index 19) - 5 cells, starts at logical column 15
+        [{stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}]
+    ];
+    let nextStampId = 27;
+
+    // DOM elements
+    const isometricGrid = document.querySelector(".isometric-grid");
+    const sidebarList = document.querySelector(".sidebar ul");
+    const searchBar = document.getElementById("search-bar");
+    const toggleButton = document.getElementById("toggle-sidebar");
+    const sidebar = document.querySelector(".sidebar");
+
+    function renderGrid() {
+        isometricGrid.innerHTML = '';
+        sidebarList.innerHTML = '';
+
+        for (let rowIndex = 0; rowIndex < gridCellsData.length; rowIndex++) {
+            const rowData = gridCellsData[rowIndex];
+            const baseColOffset = rowStartingColOffsets[rowIndex];
+
+            for (let colIndexInRow = 0; colIndexInRow < rowData.length; colIndexInRow++) {
+                const cellData = rowData[colIndexInRow];
+                
+                // Calculate position based on original formula
+                const actualTop = rowIndex * effectiveCellWidth;
+                const actualLeft = (colIndexInRow + baseColOffset) * effectiveCellWidth;
+
+                const cell = document.createElement("div");
+                // Add class for potential specific styling/animation, not for primary positioning
+                cell.className = "grid-cell c" + (rowIndex + 1) + "-" + (colIndexInRow + 1);
+                cell.style.top = actualTop + "px";
+                cell.style.left = actualLeft + "px";
+
+                if (cellData.stamp) {
+                    const stamp = cellData.stamp;
+                    const img = document.createElement("img");
+                    img.src = `images/stamp%20(${stamp.id}).jpg`;
+                    img.alt = stamp.name;
+                    img.className = "stamp";
+                    img.setAttribute("data-id", stamp.id);
+                    cell.appendChild(img);
+                    applyHoverLogic(cell, stamp);
+                } else {
+                    cell.classList.add("empty");
+                }
+                isometricGrid.appendChild(cell);
+                // Animation timeout can remain similar, adjust if needed
+                setTimeout(() => cell.classList.add("animate-in"), 100 * (rowIndex * rowData.length + colIndexInRow));
+            }
+        }
+    }
+
+    function applyHoverLogic(cell, stamp) {
+        if (stamp) {
+            const li = document.createElement("li");
+            li.id = "sidebar-stamp-" + stamp.id;
+            li.textContent = stamp.name;
+            sidebarList.appendChild(li);
+
+            cell.addEventListener("mouseenter", () => { li.classList.add("hovered"); });
+            cell.addEventListener("mouseleave", () => { li.classList.remove("hovered"); });
+            li.addEventListener("mouseenter", () => { cell.classList.add("highlighted"); li.classList.add("hovered"); });
+            li.addEventListener("mouseleave", () => { cell.classList.remove("highlighted"); li.classList.remove("hovered"); });
+        }
+    }
+
+    // Sidebar and search
+    toggleButton.addEventListener("click", function() {
+        if (sidebar.style.display === "none") {
+            sidebar.style.display = "block";
+            this.textContent = "Hide Stamps";
+        } else {
+            sidebar.style.display = "none";
+            this.textContent = "Show Stamps";
+        }
+    });
+    searchBar.addEventListener("input", function() {
+        const query = this.value.toLowerCase().trim();
+
+        if (query === "") {
+            renderGrid(); // Show full grid if search is empty
+            return;
+        }
+
+        // Filter stamps based on the query
+        const filteredStamps = [];
+        gridCellsData.forEach((row, rowIndex) => {
+            row.forEach((cellData, colIndexInRow) => {
+                if (cellData.stamp && cellData.stamp.name.toLowerCase().includes(query)) {
+                    // Add original position info needed for rendering
+                    filteredStamps.push({
+                        ...cellData.stamp,
+                        originalRowIndex: rowIndex,
+                        originalColIndex: colIndexInRow
+                    });
+                }
+            });
+        });
+
+        renderFilteredGrid(filteredStamps); // Render only filtered stamps
+    });
+
+    // API Functions (to be adapted for the new gridCellsData structure)
+    function addGridRow(newRowCellsArray, baseColOffset) {
+        gridCellsData.push(newRowCellsArray.map(stampData => ({ stamp: stampData }) ));
+        rowStartingColOffsets.push(baseColOffset);
+        renderGrid();
+    }
+
+    function addStampToCell(rowIndex, colIndexInRow, name) {
+        if (gridCellsData[rowIndex] && gridCellsData[rowIndex][colIndexInRow] && gridCellsData[rowIndex][colIndexInRow].stamp === null) {
+            gridCellsData[rowIndex][colIndexInRow].stamp = { id: nextStampId++, name };
+            renderGrid();
+        }
+    }
+
+    function removeStampFromCell(rowIndex, colIndexInRow) {
+        if (gridCellsData[rowIndex] && gridCellsData[rowIndex][colIndexInRow] && gridCellsData[rowIndex][colIndexInRow].stamp) {
+            gridCellsData[rowIndex][colIndexInRow].stamp = null;
+            renderGrid();
+        }
+    }
+
+    // --- Function to render filtered grid ---
+    function renderFilteredGrid(filteredStamps) {
+        isometricGrid.innerHTML = '';
+        sidebarList.innerHTML = '';
+
+        if (filteredStamps.length === 0) { return; }
+
+        let targetRow = 0;
+        let targetCol = 0;
+        let stampIndex = 0; // Index for the filteredStamps array
+
+        // Loop until all filtered stamps are placed
+        while (stampIndex < filteredStamps.length) {
+            // Ensure we don't go beyond available offsets (shouldn't happen with enough rows)
+            if (targetRow >= rowStartingColOffsets.length) break; 
+
+            // Determine if the current target slot (targetRow, targetCol) is for a stamp or empty
+            const isStampSlot = 
+                (targetRow % 2 === 0 && targetCol % 2 === 0) || // Odd rows: cols 0, 2, 4
+                (targetRow % 2 !== 0 && targetCol % 2 !== 0);   // Even rows: cols 1, 3
+
+            // Calculate the visual position using original offsets
+            const currentTargetRowOffset = rowStartingColOffsets[targetRow];
+            const actualTop = targetRow * effectiveCellWidth;
+            const actualLeft = (targetCol + currentTargetRowOffset) * effectiveCellWidth;
+
+            // Create the cell element
+            const cell = document.createElement("div");
+            cell.className = "grid-cell c" + (targetRow + 1) + "-" + (targetCol + 1);
+            cell.style.top = actualTop + "px";
+            cell.style.left = actualLeft + "px";
+
+            // Fill the cell: either with the next stamp or make it empty
+            if (isStampSlot) {
+                const stamp = filteredStamps[stampIndex];
+                const img = document.createElement("img");
+                img.src = `images/stamp%20(${stamp.id}).jpg`;
+                img.alt = stamp.name;
+                img.className = "stamp";
+                img.setAttribute("data-id", stamp.id);
+                cell.appendChild(img);
+                applyHoverLogic(cell, stamp); // Setup hover and add to sidebar
+                stampIndex++; // Move to the next filtered stamp
+            } else {
+                cell.classList.add("empty"); // This slot is empty in the pattern
+            }
+
+            isometricGrid.appendChild(cell);
+            // Adjust animation index if needed, maybe use combined row/col?
+            setTimeout(() => cell.classList.add("animate-in"), 100 * (targetRow * 5 + targetCol)); 
+
+            // Advance target position to the next slot in the grid
+            targetCol++;
+            if (targetCol >= 5) { // Assuming 5 columns visually per row
+                targetCol = 0;
+                targetRow++;
+            }
+        }
+    }
+
+    // --- New Function: Add cell to start or end of a row ---
+    function addCellToRow(rowIndex, position, initialStampData = null) {
+        if (!gridCellsData[rowIndex]) {
+            console.error("Row index", rowIndex, "does not exist.");
+            return;
+        }
+
+        // Create the new cell data
+        let newCell;
+        if (initialStampData && initialStampData.name) {
+            // Add a cell with a new stamp
+            newCell = { stamp: { id: nextStampId++, name: initialStampData.name } };
+        } else {
+            // Add an empty cell
+            newCell = { stamp: null };
+        }
+
+        // Add cell to the specified position
+        if (position === 'end') {
+            gridCellsData[rowIndex].push(newCell);
+        } else if (position === 'start') {
+            gridCellsData[rowIndex].unshift(newCell);
+            // Note: Adding to start visually shifts subsequent cells in that row right
+        } else {
+            console.error("Invalid position specified. Use 'start' or 'end'.");
+            return;
+        }
+
+        renderGrid(); // Re-render to show the added cell
+    }
+
+    // Expose new API functions - REMOVING THESE as per user request
+    // window.addGridRowAPI = addGridRow; 
+    // window.addStampToCellAPI = addStampToCell;
+    // window.removeStampFromCellAPI = removeStampFromCell;
+    // window.addCellToRowAPI = addCellToRow; 
+
+    // Remove old API functions from window if they existed
+    if(window.addGridRowAPI) delete window.addGridRowAPI;
+    if(window.addStampToCellAPI) delete window.addStampToCellAPI;
+    if(window.removeStampFromCellAPI) delete window.removeStampFromCellAPI;
+    if(window.addCellToRowAPI) delete window.addCellToRowAPI;
+    if(window.addGridColumn) delete window.addGridColumn; // Clean up any very old ones
+
+    renderGrid(); // Initial render
+    </script>
+</body>
+</html> 

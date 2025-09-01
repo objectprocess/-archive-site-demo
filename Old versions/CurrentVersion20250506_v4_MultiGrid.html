@@ -1,0 +1,482 @@
+<style>
+    /* Copied essential styles from v3 */
+    body {
+        font-family: Helvetica, Arial, sans-serif;
+        background-color: #f2eee3;
+        margin: 0;
+        padding: 20px;
+        color: #333;
+    }
+    .header {
+        display: flex;
+        max-width: 800px;
+        margin: 0 auto 40px;
+    }
+    .header-left {
+        width: 200px;
+        text-align: left;
+        font-size: 14px;
+        line-height: 1.5;
+        color: #666;
+    }
+    .header-center {
+        flex-grow: 1;
+        text-align: center;
+        font-size: 18px;
+        font-weight: normal;
+    }
+    /* Style the container as a viewport */
+    .grid-container {
+        position: relative; /* Needed for absolute children */
+        width: 1200px;      /* Example viewport width */
+        height: 800px;     /* Example viewport height */
+        margin: 0 auto;    /* Center the viewport */
+        overflow: auto;    /* Add scrollbars if content overflows */
+        border: 1px solid #ddd; /* Optional: visualize container */
+    }
+    /* Wrapper for sections, ensures sections are positioned relative to container */
+    #grid-sections-wrapper {
+        position: relative; 
+        width: 100%; 
+        height: 100%; /* Or calculated total height */
+    }
+    /* Each grid section */
+    .isometric-grid {
+        position: absolute;
+        transform: rotateX(60deg) rotateZ(45deg);
+        transform-style: preserve-3d;
+         /* Positioning (left/top) will be set by JS for each section */
+    }
+    .grid-cell {
+        width: 100px;
+        height: 100px;
+        position: absolute;
+        border: 1px solid #ccc;
+        background-color: rgba(255, 255, 255, 0.7);
+        transition: all 0.2s ease;
+        opacity: 0;
+        transform: scale(0.8);
+        /* transition for animation is below */
+    }
+    .stamp {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.2s, filter 0.2s;
+        cursor: pointer;
+    }
+    .stamp:hover {
+        transform: scale(1.05);
+        filter: brightness(1.1);
+        z-index: 10;
+    }
+    .grid-cell.empty {
+        border: 1px dashed #ccc;
+        background-color: transparent;
+        opacity: 0.5;
+    }
+     .grid-cell.animate-in {
+        opacity: 1;
+        transform: scale(1);
+        transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .sidebar { /* Copied from v3 */
+        width: 180px;
+        box-sizing: border-box;
+        overflow-x: hidden;
+        position: fixed;
+        top: 60px; /* Position below button */
+        right: 20px;
+        background: #ffffffcc;
+        border: 1px solid #ccc;
+        padding: 10px;
+        font-family: Helvetica, Arial, sans-serif;
+        font-size: 14px;
+        max-height: 90vh;
+        overflow-y: auto;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        z-index: 999;
+    }
+    .sidebar ul {
+        list-style-type: none;
+        padding: 0;
+        margin: 0;
+    }
+    .sidebar li {
+        padding: 6px 8px;
+        transition: background-color 0.3s;
+    }
+    .sidebar li.hovered { 
+        background-color: #ff0000; 
+        color: white; 
+        font-weight: bold; 
+        border-left: 5px solid #000; 
+    }
+    .grid-cell:hover {
+        outline: 2px solid #999;
+    }
+    .grid-cell.highlighted {
+        outline: 2px solid red;
+        z-index: 10;
+    }
+    #toggle-sidebar { /* Copied from v3 */
+        width: 180px;
+        text-align: left;
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 1001;
+        padding: 8px 12px;
+        background: #444;
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        border-radius: 4px;
+    }
+    .sidebar.collapsed {
+        display: none;
+    }
+</style>
+</head>
+<body>
+    <button id="toggle-sidebar">Show Stamps</button>
+    <div class="sidebar collapsed">
+        <input id="search-bar" placeholder="Search stamps..." type="text" style="width: 95%; margin-bottom: 10px; padding: 5px;"/>
+        <ul></ul>
+    </div>
+    <div class="header">
+        <div class="header-left">
+            Achtergronden<br/>
+            Emissiegegvens<br/>
+            Voorlnpigen<br/>
+            Eerstdag stempels
+        </div>
+        <div class="header-center">
+            Nederlandse postzegels 1977
+        </div>
+    </div>
+    <div class="grid-container">
+        <!-- Container for all grid sections -->
+        <div id="grid-sections-wrapper" style="position: relative; width: 100%; height: 100%;">
+             <!-- Grid sections will be rendered here by JS -->
+        </div>
+    </div>
+    <script>
+    // Constants remain the same
+    const cellSize = 100;
+    const cellSpacing = 15;
+    const effectiveCellWidth = cellSize + cellSpacing; // 115px
+
+    // Data structure for multiple grid sections
+    let gridSections = [
+        { // Section 0 (Original 10 rows)
+            id: "grid-section-0",
+            rowOffsets: [0, 0, 0, 0, 0, 3, 4, 5, 6, 7],
+            rowsData: [
+                // Rows 0-9 data...
+                [{stamp: {id: 1, name: "Stamp 1"}}, {stamp: null}, {stamp: {id: 2, name: "Stamp 2"}}, {stamp: null}, {stamp: {id: 3, name: "Stamp 3"}}],
+                [{stamp: null}, {stamp: {id: 4, name: "Stamp 4"}}, {stamp: null}, {stamp: {id: 5, name: "Stamp 5"}}, {stamp: null}],
+                [{stamp: {id: 6, name: "Stamp 6"}}, {stamp: null}, {stamp: {id: 7, name: "Stamp 7"}}, {stamp: null}, {stamp: {id: 8, name: "Stamp 8"}}],
+                [{stamp: null}, {stamp: {id: 9, name: "Stamp 9"}}, {stamp: null}, {stamp: {id: 10, name: "Stamp 10"}}, {stamp: null}],
+                [{stamp: {id: 11, name: "Stamp 11"}}, {stamp: null}, {stamp: {id: 12, name: "Stamp 12"}}, {stamp: null}, {stamp: {id: 13, name: "Stamp 13"}}],
+                [{stamp: {id: 14, name: "Stamp 14"}}, {stamp: null}, {stamp: {id: 15, name: "Stamp 15"}}, {stamp: null}, {stamp: {id: 16, name: "Stamp 16"}}],
+                [{stamp: null}, {stamp: null}, {stamp: {id: 17, name: "Stamp 17"}}, {stamp: null}, {stamp: {id: 18, name: "Stamp 18"}}],
+                [{stamp: {id: 19, name: "Stamp 19"}}, {stamp: null}, {stamp: {id: 20, name: "Stamp 20"}}, {stamp: null}, {stamp: {id: 21, name: "Stamp 21"}}],
+                [{stamp: null}, {stamp: null}, {stamp: {id: 22, name: "Stamp 22"}}, {stamp: null}, {stamp: {id: 23, name: "Stamp 23"}}],
+                [{stamp: {id: 24, name: "Stamp 24"}}, {stamp: null}, {stamp: {id: 25, name: "Stamp 25"}}, {stamp: null}, {stamp: {id: 26, name: "Stamp 26"}}]
+            ]
+        },
+        { // Section 1 (Added rows 11-20)
+            id: "grid-section-1",
+            // These offsets are GLOBAL offsets, same as before
+            rowOffsets: [8, 9, 11, 12, 13, 15, 15, 15, 15, 15], 
+             // Row data corresponds to global rows 10-19
+            rowsData: [
+                [{stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}], // Global row 10
+                [{stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}], // Global row 11
+                [{stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}],             // Global row 12
+                [{stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}], // Global row 13
+                [{stamp: null}, {stamp: null}, {stamp: null}],                             // Global row 14
+                [{stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}], // Global row 15
+                [{stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}], // Global row 16
+                [{stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}], // Global row 17
+                [{stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}], // Global row 18
+                [{stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}, {stamp: null}]  // Global row 19
+            ]
+        }
+        // Can add more sections here
+    ];
+    let nextStampId = 27; 
+
+    // DOM elements
+    const gridSectionsWrapper = document.getElementById("grid-sections-wrapper"); // Target the wrapper
+    const sidebarList = document.querySelector(".sidebar ul");
+    const searchBar = document.getElementById("search-bar");
+    const toggleButton = document.getElementById("toggle-sidebar");
+    const sidebar = document.querySelector(".sidebar");
+    
+    // --- Helper function to get all unique stamps with details ---
+    function getAllStampsWithDetails() {
+        const allStamps = [];
+        const stampIds = new Set();
+        let globalRowIdxCounter = 0;
+        gridSections.forEach(section => {
+            section.rowsData.forEach((row, sectionRowIdx) => {
+                row.forEach((cellData, colIdx) => {
+                    if (cellData.stamp && !stampIds.has(cellData.stamp.id)) {
+                        allStamps.push({
+                            ...cellData.stamp,
+                            globalRowIndex: globalRowIdxCounter + sectionRowIdx,
+                            globalColIndex: colIdx,
+                            // Ensure name and id are directly accessible for populateSidebar and applyHoverLogic
+                            name: cellData.stamp.name, 
+                            id: cellData.stamp.id
+                        });
+                        stampIds.add(cellData.stamp.id);
+                    }
+                });
+            });
+            globalRowIdxCounter += section.rowsData.length;
+        });
+        allStamps.sort((a, b) => a.id - b.id); // Sort for consistent sidebar order
+        return allStamps;
+    }
+
+    // --- Function to populate the sidebar ---
+    function populateSidebar(stampsToDisplay) {
+        sidebarList.innerHTML = '';
+        stampsToDisplay.forEach(stamp => {
+            const li = document.createElement("li");
+            li.textContent = stamp.name;
+            li.setAttribute("data-stamp-id", String(stamp.id));
+            sidebarList.appendChild(li);
+        });
+    }
+    
+    // --- Hover Logic ---
+    function applyHoverLogic(cellElement, stamp) {
+        if (!stamp || typeof stamp.id === 'undefined') return;
+
+        cellElement.addEventListener('mouseenter', () => {
+            cellElement.classList.add('highlighted');
+            const sidebarItem = sidebarList.querySelector(`li[data-stamp-id="${stamp.id}"]`);
+            if (sidebarItem) {
+                sidebarItem.classList.add('hovered');
+                sidebarItem.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }
+        });
+
+        cellElement.addEventListener('mouseleave', () => {
+            cellElement.classList.remove('highlighted');
+            const sidebarItem = sidebarList.querySelector(`li[data-stamp-id="${stamp.id}"]`);
+            if (sidebarItem) {
+                sidebarItem.classList.remove('hovered');
+            }
+        });
+    }
+
+    // --- Rendering Logic ---
+    function renderGrid() {
+        gridSectionsWrapper.innerHTML = ''; // Clear the wrapper
+        // sidebarList.innerHTML = ''; // Done by populateSidebar
+
+        const allStampsForSidebar = getAllStampsWithDetails();
+        populateSidebar(allStampsForSidebar);
+
+        let totalHeight = 0; 
+        let sectionTopOffset = 0; 
+        let globalRowIndexOffset = 0; // Keep track of the global row index
+
+        gridSections.forEach((section, sectionIndex) => {
+            // Calculate the height of the previous section to position this one
+            if (sectionIndex > 0) {
+                const prevSection = gridSections[sectionIndex - 1];
+                sectionTopOffset += prevSection.rowsData.length * effectiveCellWidth;
+            }
+
+            const sectionGridDiv = document.createElement("div");
+            sectionGridDiv.id = section.id;
+            sectionGridDiv.className = "isometric-grid"; 
+            sectionGridDiv.style.position = "absolute";
+            sectionGridDiv.style.left = "400px"; // Base horizontal offset for isometric view
+            sectionGridDiv.style.top = sectionTopOffset + "px"; // Position below previous section
+            
+            gridSectionsWrapper.appendChild(sectionGridDiv);
+            
+            let sectionMaxHeight = 0; // Track height within this section
+
+            // Render rows within this section
+            section.rowsData.forEach((rowData, sectionRowIndex) => {
+                const globalRowIndex = globalRowIndexOffset + sectionRowIndex;
+                const baseColOffset = section.rowOffsets[sectionRowIndex] ?? section.rowOffsets[section.rowOffsets.length - 1];
+                let sectionMaxLeft = 0; // Track max width within this section
+
+                for (let colIndexInRow = 0; colIndexInRow < rowData.length; colIndexInRow++) {
+                    const cellData = rowData[colIndexInRow];
+                    
+                    // Position relative to the SECTION's top/left 
+                    const actualTop = sectionRowIndex * effectiveCellWidth; // Use sectionRowIndex for relative top
+                    const actualLeft = (colIndexInRow + baseColOffset) * effectiveCellWidth;
+
+                    const cell = document.createElement("div");
+                    cell.className = "grid-cell c" + (globalRowIndex + 1) + "-" + (colIndexInRow + 1);
+                    cell.style.position = "absolute"; 
+                    cell.style.top = actualTop + "px"; 
+                    cell.style.left = actualLeft + "px";
+                    
+                    sectionMaxLeft = Math.max(sectionMaxLeft, actualLeft + cellSize);
+                    sectionMaxHeight = Math.max(sectionMaxHeight, actualTop + cellSize);
+
+                    if (cellData.stamp) {
+                        const stamp = cellData.stamp;
+                        stamp.globalRowIndex = globalRowIndex; 
+                        stamp.globalColIndex = colIndexInRow; 
+
+                        const img = document.createElement("img");
+                        img.src = `images/stamp%20(${stamp.id}).jpg`;
+                        img.alt = stamp.name;
+                        img.className = "stamp";
+                        img.setAttribute("data-id", stamp.id);
+                        cell.appendChild(img);
+                        applyHoverLogic(cell, stamp);
+                    } else {
+                        cell.classList.add("empty");
+                    }
+                    sectionGridDiv.appendChild(cell); 
+                    setTimeout(() => cell.classList.add("animate-in"), 100 * (globalRowIndex * 5 + colIndexInRow));
+                }
+            });
+            // Optionally set section dimensions (might help)
+            // sectionGridDiv.style.width = sectionMaxLeft + 'px';
+            // sectionGridDiv.style.height = sectionMaxHeight + 'px';
+
+            globalRowIndexOffset += section.rowsData.length; 
+            totalHeight += sectionMaxHeight; // Add this section's height
+        });
+        // Optionally adjust wrapper height if needed
+        // gridSectionsWrapper.style.height = totalHeight + 'px';
+    }
+
+    // Update applyHoverLogic if necessary (should still work if stamp obj has needed info)
+    // ... applyHoverLogic ...
+
+    // --- Filtered Rendering (Needs adaptation for sections) ---
+    function renderFilteredGrid(filteredStamps) {
+        gridSectionsWrapper.innerHTML = ''; // Clear wrapper
+        // sidebarList.innerHTML = ''; // This is handled by the search event listener
+
+        if (filteredStamps.length === 0 && searchBar.value.trim() !== "") { 
+            // Optionally, display a "no results" message in the grid area or sidebar
+            const noResultsMessage = document.createElement("p");
+            noResultsMessage.textContent = "No stamps found matching your search.";
+            noResultsMessage.style.textAlign = "center";
+            noResultsMessage.style.padding = "20px";
+            gridSectionsWrapper.appendChild(noResultsMessage);
+            return;
+        }
+        
+        let sectionTopOffset = 0; 
+        let globalRowIndexOffset = 0; 
+
+        gridSections.forEach((section, sectionIndex) => {
+            if (sectionIndex > 0) {
+                const prevSection = gridSections[sectionIndex - 1];
+                sectionTopOffset += prevSection.rowsData.length * effectiveCellWidth;
+            }
+
+            const sectionGridDiv = document.createElement("div");
+            sectionGridDiv.id = section.id + "-filtered"; 
+            sectionGridDiv.className = "isometric-grid";
+            sectionGridDiv.style.position = "absolute";
+            sectionGridDiv.style.left = "400px"; 
+            sectionGridDiv.style.top = sectionTopOffset + "px"; // Corrected: Use calculated sectionTopOffset
+            gridSectionsWrapper.appendChild(sectionGridDiv);
+
+            section.rowsData.forEach((rowData, sectionRowIndex) => {
+                const globalRowIndex = globalRowIndexOffset + sectionRowIndex;
+                 const baseColOffset = (section.rowOffsets[sectionRowIndex] !== undefined) 
+                                     ? section.rowOffsets[sectionRowIndex] 
+                                     : section.rowOffsets[section.rowOffsets.length -1 ];
+
+                for (let colIndexInRow = 0; colIndexInRow < rowData.length; colIndexInRow++) {
+                    // Calculate position relative to the SECTION
+                    const cellTopInSec = sectionRowIndex * effectiveCellWidth; // Corrected: Relative to section
+                    const cellLeftInSec = (colIndexInRow + baseColOffset) * effectiveCellWidth;
+                    
+                    const cell = document.createElement("div");
+                    cell.className = "grid-cell c" + (globalRowIndex + 1) + "-" + (colIndexInRow + 1);
+                    cell.style.position = "absolute";
+                    cell.style.top = cellTopInSec + "px"; // Corrected: Use cellTopInSec
+                    cell.style.left = cellLeftInSec + "px";
+
+                    const matchingStamp = filteredStamps.find(
+                        s => s.originalRowIndex === globalRowIndex && s.originalColIndex === colIndexInRow
+                    );
+
+                    if (matchingStamp) {
+                        const img = document.createElement("img");
+                        img.src = `images/stamp%20(${matchingStamp.id}).jpg`;
+                        img.alt = matchingStamp.name;
+                        img.className = "stamp";
+                        img.setAttribute("data-id", matchingStamp.id);
+                        cell.appendChild(img);
+                        applyHoverLogic(cell, matchingStamp);
+                    } else {
+                        cell.classList.add("empty"); // Keep empty placeholders consistent
+                    }
+                    sectionGridDiv.appendChild(cell);
+                     setTimeout(() => cell.classList.add("animate-in"), 100 * (globalRowIndex * 5 + colIndexInRow));
+                }
+            });
+             globalRowIndexOffset += section.rowsData.length;
+        });
+    }
+
+    // --- Search Logic (Needs adaptation for sections) ---
+    searchBar.addEventListener("input", function() {
+        const query = this.value.toLowerCase().trim();
+
+        if (query === "") {
+            renderGrid(); 
+            return;
+        }
+
+        const filteredStampsForGridAndSidebar = [];
+        let globalRowIdxCounter = 0;
+        gridSections.forEach(section => {
+            section.rowsData.forEach((row, sectionRowIdx) => {
+                row.forEach((cellData, colIdx) => {
+                    if (cellData.stamp && cellData.stamp.name.toLowerCase().includes(query)) {
+                        filteredStampsForGridAndSidebar.push({
+                            ...cellData.stamp,
+                            originalRowIndex: globalRowIdxCounter + sectionRowIdx,
+                            originalColIndex: colIdx,
+                            // Ensure name and id are directly accessible for populateSidebar
+                            name: cellData.stamp.name,
+                            id: cellData.stamp.id
+                        });
+                    }
+                });
+            });
+            globalRowIdxCounter += section.rowsData.length;
+        });
+        
+        // Populate sidebar with only filtered stamps, sorted by ID for consistency
+        const stampsForSidebar = filteredStampsForGridAndSidebar.map(s => ({id: s.id, name: s.name}));
+        stampsForSidebar.sort((a,b) => a.id - b.id);
+        populateSidebar(stampsForSidebar); 
+
+        renderFilteredGrid(filteredStampsForGridAndSidebar); 
+    });
+
+    // --- API Functions (Internal, would need section targeting) ---
+    // function addGridRow(...) { /* needs section logic */ }
+    // function addStampToCell(...) { /* needs section logic */ }
+    // ... etc ...
+
+    // Initial Render
+    renderGrid(); 
+    </script>
+</body>
+</html> 
