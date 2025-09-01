@@ -66,13 +66,13 @@ const Downloads = () => {
       },
       {
         name: 'POPEYE',
-        description: 'All of the digital research resources for the Levis ICD+ article',
+        description: 'Selection of the magazine for City Boys',
         size: '2.43 GB - Multiple Formats',
         driveUrl: 'https://archive.org/details/popeye-archive'
       },
       {
         name: 'GO OUT Magazine',
-        description: 'Selection of Japanese outdooring magazing GO OUT.',
+        description: 'Selection of Japanese outdooring magazine GO OUT.',
         size: '5.89 GB - Multiple Formats',
         driveUrl: 'https://archive.org/details/go-out-magazine'
       },
